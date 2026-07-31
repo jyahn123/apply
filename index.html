@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>방사선사 채용 준비 도우미</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- 비밀번호 오버레이 (콘텐츠 클릭 시 표시) -->
+    <div id="lock-overlay" class="lock-overlay hidden">
+        <div class="lock-box">
+            <i class="fas fa-lock lock-icon"></i>
+            <h2>비밀번호 입력 후 사용가능합니다</h2>
+            <p>콘텐츠를 이용하려면 비밀번호를 입력하세요.</p>
+            <div class="lock-input-group">
+                <input type="password" id="password-input" placeholder="비밀번호 입력" class="lock-input" autocomplete="off">
+                <button id="password-submit" class="btn btn-primary lock-btn"><i class="fas fa-unlock"></i> 확인</button>
+            </div>
+            <p id="lock-error" class="lock-error hidden">비밀번호가 올바르지 않습니다.</p>
+            <div class="lock-divider"></div>
+            <p class="lock-request-text">비밀번호가 없으신가요?</p>
+            <button id="request-access-btn" class="btn btn-secondary lock-request-btn"><i class="fas fa-paper-plane"></i> 접근권한 요청하기</button>
+        </div>
+    </div>
+
+    <!-- 접근권한 요청 모달 -->
+    <div id="access-request-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content" style="max-width:450px;">
+            <button class="modal-close" id="close-access-modal"><i class="fas fa-times"></i></button>
+            <h3><i class="fas fa-user-plus"></i> 접근권한 요청</h3>
+            <div class="form-group">
+                <label>이름</label>
+                <input type="text" id="req-name" class="lock-input" style="text-align:left;letter-spacing:normal;" placeholder="홍길동">
+            </div>
+            <div class="form-group">
+                <label>소속 (학교/직장)</label>
+                <input type="text" id="req-affiliation" class="lock-input" style="text-align:left;letter-spacing:normal;" placeholder="OO대학교 방사선학과">
+            </div>
+            <div class="form-group">
+                <label>연락처 (카톡 ID 또는 전화번호)</label>
+                <input type="text" id="req-contact" class="lock-input" style="text-align:left;letter-spacing:normal;" placeholder="카톡ID 또는 010-xxxx-xxxx">
+            </div>
+            <div class="form-group">
+                <label>요청 사유</label>
+                <textarea id="req-reason" placeholder="사용 목적을 간단히 적어주세요" style="width:100%;min-height:60px;padding:0.7rem;border:1px solid #d1d5db;border-radius:8px;font-size:0.85rem;font-family:inherit;"></textarea>
+            </div>
+            <div class="form-group">
+                <label>설정할 비밀번호</label>
+                <input type="password" id="req-password" class="lock-input" style="text-align:left;letter-spacing:normal;" placeholder="본인이 사용할 비밀번호">
+            </div>
+            <button id="submit-access-request" class="btn btn-accent" style="width:100%;margin-top:0.5rem;"><i class="fas fa-paper-plane"></i> 요청 보내기</button>
+            <p id="req-success" class="hidden" style="color:#059669;font-size:0.85rem;margin-top:0.8rem;text-align:center;">요청이 등록되었습니다. 관리자 승인 후 사용 가능합니다.</p>
+        </div>
+    </div>
+
+    <!-- 관리자 패널 모달 -->
+    <div id="admin-panel-modal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content" style="max-width:600px;">
+            <button class="modal-close" id="close-admin-modal"><i class="fas fa-times"></i></button>
+            <h3><i class="fas fa-shield-halved"></i> 접근권한 관리</h3>
+            <div class="admin-section">
+                <h4>대기 중인 요청</h4>
+                <div id="pending-requests"></div>
+            </div>
+            <div class="admin-section">
+                <h4>승인된 사용자</h4>
+                <div id="approved-users"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="main-app">
+    <header class="app-header">
+        <div class="header-content">
+            <div class="header-top">
+                <h1><i class="fas fa-hospital-user"></i> 방사선사 채용 준비 도우미</h1>
+                <span class="credit-badge">DESIGNED BY JUNGYEON AHN</span>
+                <button id="admin-btn" class="admin-toggle hidden" title="관리자 패널"><i class="fas fa-gear"></i></button>
+            </div>
+            <p class="subtitle">전국 상급종합병원 방사선사 채용정보를 한눈에</p>
+        </div>
+    </header>
+
+    <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="hospital">
+            <i class="fas fa-briefcase"></i>
+            <span>채용정보</span>
+        </button>
+        <button class="tab-btn" data-tab="cover-letter">
+            <i class="fas fa-file-pen"></i>
+            <span>자기소개서</span>
+        </button>
+        <button class="tab-btn" data-tab="interview">
+            <i class="fas fa-comments"></i>
+            <span>면접준비</span>
+        </button>
+    </nav>
+
+    <main class="tab-content">
+        <!-- 채용정보 탭 -->
+        <section id="hospital" class="tab-panel active">
+            <div class="panel-header">
+                <h2>채용정보</h2>
+                <p>방사선사 채용정보를 한눈에 확인하세요. 각 링크를 클릭하면 해당 채용 페이지로 이동합니다.</p>
+            </div>
+
+            <!-- 채용 포털 -->
+            <div class="links-section">
+                <h3><i class="fas fa-search"></i> 채용 포털 검색</h3>
+                <div class="portal-grid">
+                    <a href="https://www.saramin.co.kr/zf_user/search?searchType=search&searchword=%EB%B0%A9%EC%82%AC%EC%84%A0%EC%82%AC&panel_type=&search_optional_item=n&search_done=y&panel_count=y" target="_blank" class="portal-card">
+                        <i class="fas fa-briefcase"></i>
+                        <span class="portal-name">사람인</span>
+                        <span class="portal-keyword">"방사선사" 검색</span>
+                    </a>
+                    <a href="https://www.jobkorea.co.kr/Search/?stext=%EB%B0%A9%EC%82%AC%EC%84%A0%EC%82%AC" target="_blank" class="portal-card">
+                        <i class="fas fa-building"></i>
+                        <span class="portal-name">잡코리아</span>
+                        <span class="portal-keyword">"방사선사" 검색</span>
+                    </a>
+                    <a href="https://www.work.go.kr/empInfo/empInfoSrch/list/dtlEmpSrchList.do?resultCnt=10&keywordEsc=1&keyword=%EB%B0%A9%EC%82%AC%EC%84%A0%EC%82%AC" target="_blank" class="portal-card">
+                        <i class="fas fa-landmark"></i>
+                        <span class="portal-name">워크넷</span>
+                        <span class="portal-keyword">"방사선사" 검색</span>
+                    </a>
+                    <a href="https://www.careernet.co.kr" target="_blank" class="portal-card">
+                        <i class="fas fa-graduation-cap"></i>
+                        <span class="portal-name">커리어넷</span>
+                        <span class="portal-keyword">직업 정보</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 상급종합병원 -->
+            <div class="links-section">
+                <h3><i class="fas fa-hospital"></i> 상급종합병원</h3>
+                <div class="hospital-filter" style="margin-bottom:1rem;">
+                    <input type="text" id="hospital-search" placeholder="병원명 검색..." class="search-input">
+                    <select id="region-filter" class="filter-select">
+                        <option value="all">전체 지역</option>
+                        <option value="서울">서울</option>
+                        <option value="경기">경기</option>
+                        <option value="부산">부산</option>
+                        <option value="대구">대구</option>
+                        <option value="대전">대전</option>
+                        <option value="광주">광주</option>
+                        <option value="인천">인천</option>
+                        <option value="울산">울산</option>
+                        <option value="강원">강원</option>
+                        <option value="충북">충북</option>
+                        <option value="충남">충남</option>
+                        <option value="전북">전북</option>
+                        <option value="전남">전남</option>
+                        <option value="경북">경북</option>
+                        <option value="경남">경남</option>
+                        <option value="제주">제주</option>
+                    </select>
+                </div>
+                <div class="recruit-grid-full" id="hospital-list"></div>
+            </div>
+
+            <!-- 외국계 기업 -->
+            <div class="links-section">
+                <h3><i class="fas fa-globe"></i> 외국계 기업</h3>
+                <div class="recruit-grid-full" id="foreign-links-grid"></div>
+            </div>
+
+            <!-- 공기업 -->
+            <div class="links-section">
+                <h3><i class="fas fa-landmark"></i> 공기업</h3>
+                <div class="recruit-grid-full" id="public-links-grid"></div>
+            </div>
+
+            <!-- 공무원 -->
+            <div class="links-section">
+                <h3><i class="fas fa-shield-halved"></i> 공무원</h3>
+                <div class="recruit-grid-full" id="gov-links-grid"></div>
+            </div>
+
+            <!-- 국내 의료기기 기업 -->
+            <div class="links-section">
+                <h3><i class="fas fa-microscope"></i> 국내 의료기기 기업</h3>
+                <div class="recruit-grid-full" id="domestic-links-grid"></div>
+            </div>
+
+            <!-- 대학원 -->
+            <div class="links-section">
+                <h3><i class="fas fa-graduation-cap"></i> 대학원 (방사선/의료영상 관련)</h3>
+                <div class="recruit-grid-full" id="grad-links-grid"></div>
+            </div>
+
+            <!-- 채용공고 모달 -->
+            <div id="job-modal" class="modal hidden">
+                <div class="modal-overlay"></div>
+                <div class="modal-content">
+                    <button class="modal-close"><i class="fas fa-times"></i></button>
+                    <div id="modal-body"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 자기소개서 탭 -->
+        <section id="cover-letter" class="tab-panel hidden">
+            <div class="panel-header">
+                <h2>자기소개서 작성 도우미</h2>
+                <p>나의 활동내역을 입력하고, 지원 병원을 선택하면 맞춤형 자기소개서 초안을 생성합니다.</p>
+                <button id="show-guide-btn" class="btn btn-secondary" style="margin-top:0.5rem;"><i class="fas fa-circle-question"></i> 사용 가이드 보기</button>
+            </div>
+
+            <!-- 사용 가이드 모달 -->
+            <div id="guide-modal" class="modal hidden">
+                <div class="modal-overlay"></div>
+                <div class="modal-content guide-modal-content">
+                    <button class="modal-close" id="close-guide"><i class="fas fa-times"></i></button>
+                    <div class="guide-slider">
+                        <div class="guide-slide active" data-step="1">
+                            <div class="guide-step-badge">STEP 1</div>
+                            <h3>스펙 입력</h3>
+                            <div class="guide-example-box">
+                                <div class="guide-mockup">
+                                    <div class="mock-field"><span class="mock-label">학력</span><span class="mock-value">강원대학교 방사선학과 (4.37/4.5), 부전공: 헬스케어융합</span></div>
+                                    <div class="mock-field"><span class="mock-label">자격증</span><span class="mock-value">방사선사 면허, 서비스경영1급, 한국사1급...</span></div>
+                                    <div class="mock-field"><span class="mock-label">임상경험</span><span class="mock-value">삼성서울병원 멘토링, KERI 학부연구생...</span></div>
+                                    <div class="mock-field"><span class="mock-label">연구활동</span><span class="mock-value">방사선학회 우수상, AI 동아리 부회장...</span></div>
+                                </div>
+                            </div>
+                            <p class="guide-desc">왼쪽 패널에 나의 스펙을 항목별로 입력합니다. 기본 예시가 미리 채워져 있어요.</p>
+                        </div>
+                        <div class="guide-slide" data-step="2">
+                            <div class="guide-step-badge">STEP 2</div>
+                            <h3>병원 선택 → 항목별 경험 선택</h3>
+                            <div class="guide-example-box">
+                                <div class="guide-mockup">
+                                    <div class="mock-select">삼성서울병원 (서울) ▼</div>
+                                    <div class="mock-btn">자소서 항목 불러오기</div>
+                                    <div style="margin-top:0.5rem;font-size:0.78rem;font-weight:600;color:#2563eb;">1. 지원동기 (500자)</div>
+                                    <div class="mock-topics">
+                                        <div class="mock-topic selected"><span>●</span> 삼성서울병원 멘토링에서 수평적 케어기버 문화를 경험</div>
+                                        <div class="mock-topic"><span>○</span> KERI 학부연구생 - 영상유도장치 연구</div>
+                                        <div class="mock-topic"><span>○</span> 병원 인재상에 공감</div>
+                                    </div>
+                                    <div style="margin-top:0.4rem;font-size:0.78rem;font-weight:600;color:#2563eb;">2. 직무역량 (500자)</div>
+                                    <div class="mock-topics">
+                                        <div class="mock-topic"><span>○</span> 방사선학회 우수상 (CT 필터 연구)</div>
+                                        <div class="mock-topic selected"><span>●</span> AI 동아리 에일론 부회장</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="guide-desc">각 자소서 항목마다 강조할 경험을 하나씩 선택합니다. 내 스펙에서 관련 경험이 자동 추천됩니다.</p>
+                        </div>
+                        <div class="guide-slide" data-step="3">
+                            <div class="guide-step-badge">STEP 3</div>
+                            <h3>자기소개서 생성 + 문장별 편집</h3>
+                            <div class="guide-example-box">
+                                <div class="guide-mockup">
+                                    <div class="mock-draft-title">[1. 지원동기 (500자)]</div>
+                                    <div class="mock-sentence">삼성서울병원 멘토링에서 경험한 수평적 소통 문화가... <span class="mock-btns">수정 | 재생성 | 삭제</span></div>
+                                    <div class="mock-sentence highlight">이 경험을 바탕으로 환자 중심 의료를... <span class="mock-btns">수정 | 재생성 | 삭제</span></div>
+                                </div>
+                            </div>
+                            <p class="guide-desc">선택한 경험을 중심으로 초안이 생성됩니다. 각 문장을 개별적으로 수정/삭제/재생성할 수 있어요.</p>
+                        </div>
+                    </div>
+                    <div class="guide-nav">
+                        <button id="guide-prev" class="btn btn-secondary" disabled><i class="fas fa-arrow-left"></i> 이전</button>
+                        <div class="guide-dots">
+                            <span class="guide-dot active"></span>
+                            <span class="guide-dot"></span>
+                            <span class="guide-dot"></span>
+                        </div>
+                        <button id="guide-next" class="btn btn-primary">다음 <i class="fas fa-arrow-right"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="cover-letter-container">
+                <div class="cl-left">
+                    <h3><i class="fas fa-user-edit"></i> 나의 스펙 입력</h3>
+                    <div class="spec-form">
+                        <!-- 학력 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">학력</label>
+                            <div class="spec-fields">
+                                <div class="spec-row">
+                                    <input type="text" id="spec-school" placeholder="학교명" class="spec-input">
+                                    <input type="text" id="spec-major" placeholder="전공" class="spec-input">
+                                </div>
+                                <div class="spec-row">
+                                    <input type="text" id="spec-gpa" placeholder="학점 (예: 4.37)" class="spec-input spec-sm">
+                                    <span class="spec-slash">/ 4.5</span>
+                                    <input type="text" id="spec-rank" placeholder="석차 (예: 3)" class="spec-input spec-sm">
+                                    <span class="spec-slash">/ </span>
+                                    <input type="text" id="spec-rank-total" placeholder="전체 (예: 36)" class="spec-input spec-sm">
+                                </div>
+                                <input type="text" id="spec-minor" placeholder="부전공/복수전공 (없으면 비워두기)" class="spec-input">
+                            </div>
+                        </div>
+
+                        <!-- 어학 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">어학</label>
+                            <div id="lang-list" class="spec-dynamic-list">
+                                <div class="spec-row lang-item">
+                                    <input type="text" placeholder="시험명 (예: TOEIC)" class="spec-input spec-sm">
+                                    <input type="text" placeholder="점수 (예: 850)" class="spec-input spec-sm">
+                                    <input type="text" placeholder="만점 (예: 990)" class="spec-input spec-sm">
+                                </div>
+                            </div>
+                            <button type="button" class="add-item-btn" onclick="addLangItem()"><i class="fas fa-plus"></i> 어학 추가</button>
+                        </div>
+
+                        <!-- 자격증 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">자격증</label>
+                            <div id="cert-list" class="spec-dynamic-list">
+                                <div class="spec-row cert-item">
+                                    <input type="text" placeholder="자격증명" class="spec-input">
+                                    <input type="text" placeholder="취득일" class="spec-input spec-sm">
+                                </div>
+                            </div>
+                            <button type="button" class="add-item-btn" onclick="addCertItem()"><i class="fas fa-plus"></i> 자격증 추가</button>
+                        </div>
+
+                        <!-- 임상/실습 경험 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">임상/실습 경험</label>
+                            <div id="clinical-list" class="spec-dynamic-list">
+                                <div class="spec-row clinical-item">
+                                    <input type="text" placeholder="기관명 및 내용" class="spec-input" style="flex:1">
+                                </div>
+                            </div>
+                            <button type="button" class="add-item-btn" onclick="addClinicalItem()"><i class="fas fa-plus"></i> 경험 추가</button>
+                        </div>
+
+                        <!-- 연구/학회 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">연구/학회 활동</label>
+                            <div id="research-list" class="spec-dynamic-list">
+                                <div class="spec-row research-item">
+                                    <input type="text" placeholder="활동 내용" class="spec-input" style="flex:1">
+                                </div>
+                            </div>
+                            <button type="button" class="add-item-btn" onclick="addResearchItem()"><i class="fas fa-plus"></i> 활동 추가</button>
+                        </div>
+
+                        <!-- 대외/봉사 활동 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">대외/봉사 활동</label>
+                            <div id="activity-list" class="spec-dynamic-list">
+                                <div class="spec-row activity-item">
+                                    <input type="text" placeholder="활동 내용" class="spec-input" style="flex:1">
+                                </div>
+                            </div>
+                            <button type="button" class="add-item-btn" onclick="addActivityItem()"><i class="fas fa-plus"></i> 활동 추가</button>
+                        </div>
+
+                        <!-- 해외/글로벌 경험 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">해외/글로벌 경험</label>
+                            <div id="global-list" class="spec-dynamic-list">
+                                <div class="spec-row global-item">
+                                    <input type="text" placeholder="경험 내용 (예: 중국 교환학생, 두바이 프로젝트)" class="spec-input" style="flex:1">
+                                </div>
+                            </div>
+                            <button type="button" class="add-item-btn" onclick="addGlobalItem()"><i class="fas fa-plus"></i> 해외경험 추가</button>
+                        </div>
+
+                        <!-- 지원동기 키워드 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">지원 동기 키워드</label>
+                            <input type="text" id="spec-motivation" placeholder="예: 환자 중심, 팀워크, AI 융합" class="spec-input">
+                        </div>
+
+                        <!-- 특기/취미/좌우명 -->
+                        <div class="spec-group">
+                            <label class="spec-group-label">특기/취미/좌우명</label>
+                            <div class="spec-fields">
+                                <div class="spec-row">
+                                    <input type="text" id="spec-hobby" placeholder="취미 (예: 독서, 러닝)" class="spec-input">
+                                    <input type="text" id="spec-specialty" placeholder="특기 (예: 영상편집, PPT)" class="spec-input">
+                                </div>
+                                <input type="text" id="spec-motto" placeholder="좌우명 (예: 성실함이 실력이다)" class="spec-input">
+                            </div>
+                        </div>
+                    </div>
+                    <div style="margin-top:1rem;">
+                        <button id="save-spec" class="btn btn-primary"><i class="fas fa-save"></i> 스펙 저장</button>
+                        <button id="reset-spec" class="btn btn-secondary" style="margin-left:0.5rem;"><i class="fas fa-rotate-right"></i> 초기화</button>
+                    </div>
+                </div>
+                <div class="cl-right">
+                    <h3><i class="fas fa-magic"></i> 자기소개서 생성</h3>
+                    <div class="form-group">
+                        <label>지원 병원 선택</label>
+                        <select id="target-hospital" class="filter-select full-width">
+                            <option value="">병원을 선택하세요</option>
+                        </select>
+                    </div>
+                    <button id="generate-topics" class="btn btn-accent"><i class="fas fa-list-check"></i> 자소서 항목 불러오기</button>
+                    
+                    <!-- 항목별 토픽 선택 영역 -->
+                    <div id="topic-section" class="topic-section hidden">
+                        <h4><i class="fas fa-file-lines"></i> 자소서 항목별 경험 선택</h4>
+                        <p class="topic-desc">각 항목에서 강조할 경험을 선택하세요. 선택한 경험을 중심으로 자소서를 생성합니다.</p>
+                        <div id="item-topic-list"></div>
+                        <button id="generate-cl" class="btn btn-primary" style="width:100%;margin-top:1rem;"><i class="fas fa-wand-magic-sparkles"></i> 선택한 경험으로 자기소개서 생성</button>
+                    </div>
+
+                    <!-- 자기소개서 결과 (문장별 편집) -->
+                    <div id="cl-result" class="cl-result hidden">
+                        <div class="appeal-points">
+                            <h4><i class="fas fa-star"></i> 매력 포인트 분석</h4>
+                            <div id="appeal-list"></div>
+                        </div>
+                        <div class="cl-draft">
+                            <h4><i class="fas fa-file-alt"></i> 자기소개서 초안 <span class="draft-help">(문장을 클릭하여 편집)</span></h4>
+                            <div id="draft-content"></div>
+                        </div>
+                        <div class="draft-actions">
+                            <button id="copy-draft" class="btn btn-secondary"><i class="fas fa-copy"></i> 전체 복사</button>
+                            <button id="regenerate-all" class="btn btn-secondary"><i class="fas fa-rotate"></i> 전체 재생성</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 면접준비 탭 -->
+        <section id="interview" class="tab-panel hidden">
+            <div class="panel-header">
+                <h2>면접 준비</h2>
+                <p>병원별 면접 기출질문과 방사선사 직무 관련 면접 팁을 확인하세요.</p>
+            </div>
+            <div class="interview-container">
+                <div class="interview-sidebar">
+                    <h3>병원 선택</h3>
+                    <select id="interview-hospital" class="filter-select full-width">
+                        <option value="">병원을 선택하세요</option>
+                    </select>
+                    <div class="interview-categories">
+                        <button class="cat-btn active" data-cat="common">공통 질문</button>
+                        <button class="cat-btn" data-cat="technical">직무 질문</button>
+                        <button class="cat-btn" data-cat="personality">인성 질문</button>
+                        <button class="cat-btn" data-cat="situation">상황 질문</button>
+                        <button class="cat-btn" data-cat="personal">개인 질문</button>
+                    </div>
+                </div>
+                <div class="interview-main">
+                    <div id="interview-questions"></div>
+                    <div class="interview-tips">
+                        <h3><i class="fas fa-lightbulb"></i> 면접 TIP</h3>
+                        <div id="interview-tips-content"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>&copy; 2026 방사선사 채용 준비 도우미 | 채용일정은 각 병원 공식 채용공고를 반드시 확인하세요.</p>
+    </footer>
+    </div><!-- #main-app -->
+
+    <script src="js/data.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
